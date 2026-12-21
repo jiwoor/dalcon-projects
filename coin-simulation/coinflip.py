@@ -7,9 +7,19 @@ POPULATION = 10000
 INITIAL_MONEY = 100
 ITERATIONS = 1000000
 STAKE = 5
+GINI_CALC = 1000
 
 moneys = [INITIAL_MONEY] * POPULATION
 ppl_w_money = list(range(POPULATION))
+ginis = []
+death_times = [0]
+
+def gini(moneys):
+    wealth = np.sort(moneys)
+    n = len(wealth)
+
+    return (2 * np.sum(np.arange(1, n + 1) * wealth)
+            / (n * np.sum(wealth))) - (n + 1) / n
 
 def simulate(population, initial_money, iterations, stake):
     for t in range(iterations):
@@ -33,41 +43,60 @@ def simulate(population, initial_money, iterations, stake):
         if moneys[p2] == 0:
             ppl_w_money[j] = ppl_w_money[-1]
             ppl_w_money.pop()
+            death_times.append(t)
+
+        if t % GINI_CALC == 0:
+            ginis.append((t, gini(moneys)))
 
 simulate(POPULATION, INITIAL_MONEY, ITERATIONS, STAKE)
 
+# moneys = [i for i in moneys if i > 0]
+
+fig, axs = plt.subplots(2, 2, figsize=(12, 8), layout="constrained")
+
 # ----- Histogram -----
-
-fig, axs = plt.subplots(1, 2, figsize=(12, 5), layout="constrained")
-
-axs[0].hist(moneys, bins=50, edgecolor="black", density=True)
+ax1 = axs[0,0]
+ax1.hist(moneys, bins=25, edgecolor="black", density=True)
 
 # kde = scipy.stats.gaussian_kde(moneys)
 # x = np.linspace(0, max(moneys), 500)
 # y = kde(x)
 # axs[0].plot(x, y, color='r')
 
-axs[0].set_xlabel("Money ($)")
-axs[0].set_ylabel("% of population")
-axs[0].set_title("Wealth Distribution")
+ax1.set_xlabel("Money ($)")
+ax1.set_ylabel("Probability density")
+ax1.set_title("Wealth Distribution")
 
 # ----- Lorenz Curve -----
-
+ax2 = axs[0,1]
 wealth = np.sort(moneys)
 
-x = np.linspace(0, 1, POPULATION + 1)
+x = np.linspace(0, 1, len(moneys) + 1)
 y = np.insert(np.cumsum(wealth) / np.sum(wealth), 0, 0)
 
-axs[1].plot(x, x, "--", label="Perfect equality")
-axs[1].plot(x, y, label="Lorenz curve")
-axs[1].fill_between(x, x, y, alpha=0.2)
+ax2.plot(x, x, "--", label="Perfect equality")
+ax2.plot(x, y, label="Lorenz curve")
+ax2.fill_between(x, x, y, alpha=0.2)
 
-axs[1].set_xlabel("Cumulative population")
-axs[1].set_ylabel("Cumulative wealth")
-axs[1].set_title("Lorenz Curve")
-axs[1].legend()
+ax2.set_xlabel("Cumulative population")
+ax2.set_ylabel("Cumulative wealth")
+ax2.set_title("Lorenz Curve")
+ax2.legend()
 
 # ----- Gini over Time
+ax3 = axs[1,0]
 
+t_list, gini_list = zip(*ginis)
+ax3.plot(t_list, gini_list)
+ax3.set_xlabel("Time")
+ax3.set_ylabel("Gini coefficient")
+ax3.set_title("Gini coefficient vs. time")
+
+# ----- Alive over time
+ax4 = axs[1,1]
+ax4.plot(death_times, range(POPULATION, POPULATION-len(death_times), -1))
+ax4.set_xlabel("Time")
+ax4.set_ylabel("Alive population")
+ax4.set_title("Population vs. time")
 
 plt.show()
