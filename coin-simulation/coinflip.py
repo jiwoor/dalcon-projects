@@ -9,8 +9,8 @@ ITERATIONS = 1000000
 STAKE = 5
 GINI_CALC = 1000
 
-moneys = [INITIAL_MONEY] * POPULATION
-ppl_w_money = list(range(POPULATION))
+moneys = []
+ppl_w_money = []
 ginis = []
 death_times = [0]
 
@@ -22,6 +22,10 @@ def gini(moneys):
             / (n * np.sum(wealth))) - (n + 1) / n
 
 def simulate(population, initial_money, iterations, stake):
+    global moneys
+    global ppl_w_money
+    moneys = [initial_money] * population
+    ppl_w_money = list(range(population))
     for t in range(iterations):
         n = len(ppl_w_money)
 
@@ -58,10 +62,11 @@ fig, axs = plt.subplots(2, 2, figsize=(12, 8), layout="constrained")
 ax1 = axs[0,0]
 ax1.hist(moneys, bins=25, edgecolor="black", density=True)
 
-# kde = scipy.stats.gaussian_kde(moneys)
-# x = np.linspace(0, max(moneys), 500)
-# y = kde(x)
-# axs[0].plot(x, y, color='r')
+# distribution curve
+kde = scipy.stats.gaussian_kde(moneys)
+x = np.linspace(0, max(moneys), 500)
+y = kde(x)
+ax1.plot(x, y, color='r')
 
 ax1.set_xlabel("Money ($)")
 ax1.set_ylabel("Probability density")
@@ -83,7 +88,7 @@ ax2.set_ylabel("Cumulative wealth")
 ax2.set_title("Lorenz Curve")
 ax2.legend()
 
-# ----- Gini over Time
+# ----- Gini over Time -----
 ax3 = axs[1,0]
 
 t_list, gini_list = zip(*ginis)
@@ -92,9 +97,10 @@ ax3.set_xlabel("Time")
 ax3.set_ylabel("Gini coefficient")
 ax3.set_title("Gini coefficient vs. time")
 
-# ----- Alive over time
+# ----- Alive over time -----
+final_alive = POPULATION-len(death_times)
 ax4 = axs[1,1]
-ax4.plot(death_times, range(POPULATION, POPULATION-len(death_times), -1))
+ax4.plot(death_times, range(POPULATION, final_alive, -1))
 ax4.set_xlabel("Time")
 ax4.set_ylabel("Alive population")
 ax4.set_title("Population vs. time")
