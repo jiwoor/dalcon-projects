@@ -1,18 +1,22 @@
 import random
 import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
 import numpy as np
 import scipy
+import statistics
 
 POPULATION = 10000
 INITIAL_MONEY = 100
-ITERATIONS = 1000000
+ITERATIONS = 5000000
 STAKE = 5
 GINI_CALC = 1000
+SNAP_CALC = 5000
 
 moneys = []
 ppl_w_money = []
 ginis = []
 death_times = [0]
+snapshots = {}
 
 def gini(moneys):
     wealth = np.sort(moneys)
@@ -26,6 +30,7 @@ def simulate(population, initial_money, iterations, stake):
     global ppl_w_money
     moneys = [initial_money] * population
     ppl_w_money = list(range(population))
+    snapshots[0] = moneys.copy()
     for t in range(iterations):
         n = len(ppl_w_money)
 
@@ -51,6 +56,8 @@ def simulate(population, initial_money, iterations, stake):
 
         if t % GINI_CALC == 0:
             ginis.append((t, gini(moneys)))
+            if t % SNAP_CALC == 0:
+                snapshots[t] = moneys.copy()
 
 simulate(POPULATION, INITIAL_MONEY, ITERATIONS, STAKE)
 
@@ -58,19 +65,20 @@ simulate(POPULATION, INITIAL_MONEY, ITERATIONS, STAKE)
 
 fig, axs = plt.subplots(2, 2, figsize=(12, 8), layout="constrained")
 
+
 # ----- Histogram -----
 ax1 = axs[0,0]
-ax1.hist(moneys, bins=25, edgecolor="black", density=True)
+ax1.hist(moneys, bins=25, edgecolor="black", density=False)
 
-# distribution curve
-kde = scipy.stats.gaussian_kde(moneys)
-x = np.linspace(0, max(moneys), 500)
-y = kde(x)
-ax1.plot(x, y, color='r')
+# # distribution curve
+# kde = scipy.stats.gaussian_kde(moneys)
+# x = np.linspace(0, max(moneys), 500)
+# y = kde(x)
+# ax1.plot(x, y, color='r')
 
 ax1.set_xlabel("Money ($)")
-ax1.set_ylabel("Probability density")
-ax1.set_title("Wealth Distribution")
+ax1.set_ylabel("# of people")
+ax1.set_title("Wealth distribution")
 
 # ----- Lorenz Curve -----
 ax2 = axs[0,1]
@@ -105,4 +113,23 @@ ax4.set_xlabel("Time")
 ax4.set_ylabel("Alive population")
 ax4.set_title("Population vs. time")
 
+fig2, axs2 = plt.subplots()
+
+# ----- Histogram over Time
+snap_times = list(snapshots.keys())
+def update(frame):
+    axs2.clear()
+    t = snap_times[frame]
+    axs2.hist(snapshots[t], bins=np.arange(0, 800, 25), edgecolor='black')
+    axs2.set_ylim(0, POPULATION)
+    axs2.set_xlabel("Wealth")
+    axs2.set_ylabel("# of people")
+    axs2.set_title(f"t = {t:,}")
+
+ani = FuncAnimation(fig2, update, frames=len(snap_times), interval=16, repeat=True)
+
+
+# ---- additional stats
+print(f"Number of broke people: {POPULATION-final_alive+1}")
+print(f"Richest: {max(moneys)}")
 plt.show()
