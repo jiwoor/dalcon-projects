@@ -1,28 +1,18 @@
 # Coinflip - All graphs in one figure
 
 import random
-import matplotlib
-matplotlib.use("TkAgg")
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 import numpy as np
 from math import ceil
-import scipy
-import statistics
 
 # ----- Constants - simulation environment -----
-POPULATION = 100
+POPULATION = 100000
 INITIAL_MONEY = 100
-ITERATIONS = 5000000
-STAKE = 5
+ITERATIONS = 1500000
+STAKE = 25
 GINI_CALC = 1000
 SNAP_CALC = 10000
-
-moneys = []
-ppl_w_money = []
-ginis = []
-death_times = [0]
-snapshots = {}
 
 def gini(moneys):
     wealth = np.sort(moneys)
@@ -32,11 +22,11 @@ def gini(moneys):
             / (n * np.sum(wealth))) - (n + 1) / n
 
 def simulate(population, initial_money, iterations, stake):
-    global moneys
-    global ppl_w_money
     moneys = [initial_money] * population
     ppl_w_money = list(range(population))
-    snapshots[0] = moneys.copy()
+    ginis = [(0, 0)]
+    death_times = [0]
+    snapshots = {0: np.array(moneys)}
     for t in range(iterations):
         n = len(ppl_w_money)
 
@@ -63,9 +53,13 @@ def simulate(population, initial_money, iterations, stake):
         if (t+1) % GINI_CALC == 0:
             ginis.append((t+1, gini(moneys)))
             if (t+1) % SNAP_CALC == 0:
-                snapshots[t+1] = moneys.copy()
+                snapshots[t+1] = np.array(moneys)
 
-simulate(POPULATION, INITIAL_MONEY, ITERATIONS, STAKE)
+    return moneys, ppl_w_money, ginis, death_times, snapshots
+
+moneys, ppl_w_money, ginis, death_times, snapshots = simulate(
+    POPULATION, INITIAL_MONEY, ITERATIONS, STAKE
+)
 
 # moneys = [i for i in moneys if i > 0] # Omits broke people
 
@@ -83,7 +77,7 @@ ax3.set_title("Gini coefficient vs. time")
 # ----- Alive over time -----
 final_alive = len(ppl_w_money)
 ax4 = axs[1,1]
-ax4.plot(death_times, range(POPULATION, final_alive-1, -1))
+ax4.step(death_times, range(POPULATION, final_alive-1, -1), where="post")
 ax4.set_xlabel("Time")
 ax4.set_ylabel("Alive population")
 ax4.set_title("Population vs. time")
@@ -98,7 +92,8 @@ ax6 = axs[0, 1]
 snap_times = sorted(snapshots)
 
 # Precalculate histogram bins
-bins = np.arange(0, ceil(np.max(moneys)/25)*25+25, 25)
+max_wealth = max(s.max() for s in snapshots.values())
+bins = np.arange(0, max_wealth + 2 * STAKE, STAKE)
 
 # Initial histogram
 counts, _ = np.histogram(snapshots[snap_times[0]], bins=bins)
