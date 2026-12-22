@@ -5,6 +5,7 @@ import numpy as np
 import scipy
 import statistics
 
+# ----- Constants - simulation environment -----
 POPULATION = 10000
 INITIAL_MONEY = 100
 ITERATIONS = 1000000
@@ -61,7 +62,7 @@ def simulate(population, initial_money, iterations, stake):
 
 simulate(POPULATION, INITIAL_MONEY, ITERATIONS, STAKE)
 
-# moneys = [i for i in moneys if i > 0]
+# moneys = [i for i in moneys if i > 0] # Omits broke people
 
 fig, axs = plt.subplots(2, 2, figsize=(12, 8), layout="constrained")
 
