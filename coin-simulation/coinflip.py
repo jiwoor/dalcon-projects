@@ -7,7 +7,7 @@ import statistics
 
 POPULATION = 10000
 INITIAL_MONEY = 100
-ITERATIONS = 5000000
+ITERATIONS = 1000000
 STAKE = 5
 GINI_CALC = 1000
 SNAP_CALC = 5000
@@ -113,18 +113,34 @@ ax4.set_xlabel("Time")
 ax4.set_ylabel("Alive population")
 ax4.set_title("Population vs. time")
 
-fig2, axs2 = plt.subplots()
+fig2, axs2 = plt.subplots(1, 2, figsize=(12, 4), layout="constrained")
 
 # ----- Histogram over Time
+ax5 = axs2[0]
+ax6 = axs2[1]
 snap_times = list(snapshots.keys())
 def update(frame):
-    axs2.clear()
+    ax5.clear()
     t = snap_times[frame]
-    axs2.hist(snapshots[t], bins=np.arange(0, 800, 25), edgecolor='black')
-    axs2.set_ylim(0, POPULATION)
-    axs2.set_xlabel("Wealth")
-    axs2.set_ylabel("# of people")
-    axs2.set_title(f"t = {t:,}")
+    wealths = snapshots[t]
+    ax5.hist(wealths, bins=np.arange(0, 800, 25), edgecolor='black')
+    ax5.set_ylim(0, POPULATION)
+    ax5.set_xlabel("Wealth")
+    ax5.set_ylabel("# of people")
+    ax5.set_title(f"t = {t:,}")
+
+    ax6.clear()
+    wealths = np.sort(wealths)
+    x = np.linspace(0, 1, len(wealths) + 1)
+    y = np.insert(np.cumsum(wealths) / np.sum(wealths), 0, 0)
+    ax6.plot(x, x, "--", label="Perfect equality")
+    ax6.plot(x, y, label="Lorenz curve")
+    ax6.fill_between(x, x, y, alpha=0.2)
+    ax6.set_xlabel("Cumulative population")
+    ax6.set_ylabel("Cumulative wealth")
+    ax6.set_title("Lorenz Curve")
+    ax6.legend()
+        
 
 ani = FuncAnimation(fig2, update, frames=len(snap_times), interval=16, repeat=True)
 
