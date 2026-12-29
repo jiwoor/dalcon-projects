@@ -7,12 +7,13 @@ import numpy as np
 from math import ceil
 
 # ----- Constants - simulation environment -----
-POPULATION = 100000
+POPULATION = 100
 INITIAL_MONEY = 100
-ITERATIONS = 1500000
-STAKE = 25
-GINI_CALC = 1000
-SNAP_CALC = 10000
+ITERATIONS = 100
+STAKE = 1
+assert INITIAL_MONEY % STAKE == 0
+GINI_CALC = 1
+SNAP_CALC = 1
 
 def gini(moneys):
     wealth = np.sort(moneys)
@@ -27,6 +28,7 @@ def simulate(population, initial_money, iterations, stake):
     ginis = [(0, 0)]
     death_times = [0]
     snapshots = {0: np.array(moneys)}
+
     for t in range(iterations):
         n = len(ppl_w_money)
 
@@ -52,8 +54,9 @@ def simulate(population, initial_money, iterations, stake):
 
         if (t+1) % GINI_CALC == 0:
             ginis.append((t+1, gini(moneys)))
-            if (t+1) % SNAP_CALC == 0:
-                snapshots[t+1] = np.array(moneys)
+
+        if (t+1) % SNAP_CALC == 0:
+            snapshots[t+1] = np.array(moneys)
 
     return moneys, ppl_w_money, ginis, death_times, snapshots
 
@@ -77,15 +80,19 @@ ax3.set_title("Gini coefficient vs. time")
 # ----- Alive over time -----
 final_alive = len(ppl_w_money)
 ax4 = axs[1,1]
-ax4.step(death_times, range(POPULATION, final_alive-1, -1), where="post")
+
+times = death_times + [ITERATIONS]
+alive = list(range(POPULATION, final_alive - 1, -1))
+alive.append(final_alive)
+
+ax4.step(times, alive, where="post")
+ax4.set_xlim(0, ITERATIONS)
+ax4.set_ylim(0, POPULATION + 1)
 ax4.set_xlabel("Time")
 ax4.set_ylabel("Alive population")
 ax4.set_title("Population vs. time")
 
-#fig2, axs2 = plt.subplots(1, 2, figsize=(12, 4), layout="constrained")
-
 # ----- Histogram and Lorenz Curve over Time -----
-
 ax5 = axs[0, 0]
 ax6 = axs[0, 1]
 
@@ -107,6 +114,7 @@ bars = ax5.bar(
 )
 
 ax5.set_xlim(bins[0], bins[-1])
+# ax5.set_yscale("log")
 ax5.set_ylim(0, POPULATION)
 ax5.set_xlabel("Wealth")
 ax5.set_ylabel("# of people")
@@ -120,6 +128,7 @@ hist_title = ax5.text(
     va="top",
     fontsize=12
 )
+
 # Initial Lorenz curve
 x = np.linspace(0, 1, POPULATION + 1)
 
@@ -160,7 +169,6 @@ def update(frame):
 
     return (*bars, lorenz_line, hist_title)
 
-
 ani = FuncAnimation(
     fig,
     update,
@@ -173,9 +181,12 @@ ani = FuncAnimation(
 # ---- additional stats
 print(f"Number of broke people: {POPULATION-final_alive}")
 print(f"Richest: ${max(moneys):,}")
+
 wealth = np.sort(moneys)
 top10 = wealth[-int(POPULATION*0.1):]
 share = np.sum(top10) / np.sum(wealth) * 100
+
 print(f"Top 10% share: ${np.sum(top10):,} ({share:.2f}%)")
+print(f"Gini: {gini(moneys):.6f}")
 
 plt.show()

@@ -6,12 +6,12 @@ import scipy
 import statistics
 
 # ----- Constants - simulation environment -----
-POPULATION = 10000
+POPULATION = 100
 INITIAL_MONEY = 100
-ITERATIONS = 1000000
-STAKE = 5
-GINI_CALC = 1000
-SNAP_CALC = 5000
+ITERATIONS = 100
+STAKE = 1
+GINI_CALC = 1
+SNAP_CALC = 1
 
 moneys = []
 ppl_w_money = []
@@ -32,6 +32,7 @@ def simulate(population, initial_money, iterations, stake):
     moneys = [initial_money] * population
     ppl_w_money = list(range(population))
     snapshots[0] = moneys.copy()
+
     for t in range(iterations):
         n = len(ppl_w_money)
 
@@ -53,12 +54,13 @@ def simulate(population, initial_money, iterations, stake):
         if moneys[p2] == 0:
             ppl_w_money[j] = ppl_w_money[-1]
             ppl_w_money.pop()
-            death_times.append(t)
+            death_times.append(t + 1)
 
-        if t % GINI_CALC == 0:
-            ginis.append((t, gini(moneys)))
-            if t % SNAP_CALC == 0:
-                snapshots[t] = moneys.copy()
+        if (t + 1) % GINI_CALC == 0:
+            ginis.append((t + 1, gini(moneys)))
+
+        if (t + 1) % SNAP_CALC == 0:
+            snapshots[t + 1] = moneys.copy()
 
 simulate(POPULATION, INITIAL_MONEY, ITERATIONS, STAKE)
 
@@ -68,7 +70,7 @@ fig, axs = plt.subplots(2, 2, figsize=(12, 8), layout="constrained")
 
 
 # ----- Histogram -----
-ax1 = axs[0,0]
+ax1 = axs[0, 0]
 ax1.hist(moneys, bins=25, edgecolor="black", density=False)
 
 # # distribution curve
@@ -82,7 +84,7 @@ ax1.set_ylabel("# of people")
 ax1.set_title("Wealth distribution")
 
 # ----- Lorenz Curve -----
-ax2 = axs[0,1]
+ax2 = axs[0, 1]
 wealth = np.sort(moneys)
 
 x = np.linspace(0, 1, len(moneys) + 1)
@@ -98,7 +100,7 @@ ax2.set_title("Lorenz Curve")
 ax2.legend()
 
 # ----- Gini over Time -----
-ax3 = axs[1,0]
+ax3 = axs[1, 0]
 
 t_list, gini_list = zip(*ginis)
 ax3.plot(t_list, gini_list)
@@ -107,19 +109,28 @@ ax3.set_ylabel("Gini coefficient")
 ax3.set_title("Gini coefficient vs. time")
 
 # ----- Alive over time -----
-final_alive = POPULATION-len(death_times)
-ax4 = axs[1,1]
-ax4.plot(death_times, range(POPULATION, final_alive, -1))
+final_alive = len(ppl_w_money)
+
+ax4 = axs[1, 1]
+
+times = death_times + [ITERATIONS]
+alive = list(range(POPULATION, final_alive - 1, -1))
+alive.append(final_alive)
+
+ax4.step(times, alive, where="post")
+ax4.set_xlim(0, ITERATIONS)
+ax4.set_ylim(0, POPULATION + 1)
 ax4.set_xlabel("Time")
 ax4.set_ylabel("Alive population")
 ax4.set_title("Population vs. time")
 
 fig2, axs2 = plt.subplots(1, 2, figsize=(12, 4), layout="constrained")
 
-# ----- Histogram over Time
+# ----- Histogram over Time -----
 ax5 = axs2[0]
 ax6 = axs2[1]
 snap_times = list(snapshots.keys())
+
 def update(frame):
     ax5.clear()
     t = snap_times[frame]
@@ -141,12 +152,16 @@ def update(frame):
     ax6.set_ylabel("Cumulative wealth")
     ax6.set_title("Lorenz Curve")
     ax6.legend()
-        
 
 ani = FuncAnimation(fig2, update, frames=len(snap_times), interval=16, repeat=True)
 
 
 # ---- additional stats
-print(f"Number of broke people: {POPULATION-final_alive+1}")
-print(f"Richest: {max(moneys)}")
+print(f"Number of broke people: {POPULATION-final_alive}")
+print(f"Richest: ${max(moneys):,}")
+wealth = np.sort(moneys)
+top10 = wealth[-int(POPULATION*0.1):]
+share = np.sum(top10) / np.sum(wealth) * 100
+print(f"Top 10% share: ${np.sum(top10):,} ({share:.2f}%)")
+print(f"Gini: {gini_list[-1]}")
 plt.show()
