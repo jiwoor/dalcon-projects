@@ -163,5 +163,5 @@ wealth = np.sort(moneys)
 top10 = wealth[-int(POPULATION*0.1):]
 share = np.sum(top10) / np.sum(wealth) * 100
 print(f"Top 10% share: ${np.sum(top10):,} ({share:.2f}%)")
-print(f"Gini: {gini_list[-1]}")
+print(f"Gini: {gini(moneys):6f}")
 plt.show()
